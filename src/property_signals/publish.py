@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from property_signals.ingest.partner_feed import require_rights
 from property_signals.features.listings import listing_signals
+from property_signals.scoring.opportunity import score_listing
 from property_signals.features.history import listing_history
 from property_signals.clean.npc_market import supported_lagos_sale_url
 
@@ -32,7 +33,7 @@ def _parquet_bytes(columns: list[str], rows: list[dict]) -> bytes:
     integers = {"median_asking_ngn", "typical_low_ngn", "typical_high_ngn",
                 "listing_count", "asking_price_ngn", "beds", "days_observed",
                 "price_change_count", "comparable_count", "comparable_median_asking_ngn",
-                "current_listings", "bathrooms", "bedrooms"}
+                "current_listings", "bathrooms", "bedrooms", "opportunity_score"}
     floats = {"month_change_pct", "baths", "latitude", "longitude", "floor_area_sqm",
               "price_change_pct", "below_comparable_median_pct"}
     booleans = {"reconstructed"}
@@ -285,13 +286,14 @@ def publish_listings(
     change_columns = ["source_id", "source_record_id", "changed_at", "field",
                       "old_value", "new_value", "capture_sha256"]
     as_of = max(row["last_seen_at"] for row in current)
-    signals = listing_signals(connection, source_id, as_of)
+    signals = [score_listing(row) for row in listing_signals(connection, source_id, as_of)]
     signal_columns = ["source_id", "source_record_id", "as_of", "status",
                       "asking_price_ngn", "area", "property_type", "beds",
                       "first_seen_at", "last_seen_at", "days_observed",
                       "price_change_count", "price_change_pct", "comparable_count",
                       "comparable_median_asking_ngn", "below_comparable_median_pct",
-                      "coordinate_precision"]
+                      "coordinate_precision", "opportunity_score", "score_confidence",
+                      "score_reasons"]
     return _release(
         output_root=output_root, product="lagos_sale_listings", source_id=source_id,
         datasets={"current.csv": (current_columns, current),
@@ -302,7 +304,7 @@ def publish_listings(
             "rights_evidence_ref": rights[0],
             "rights_evidence_sha256": rights[1],
             "training_use_allowed_for_this_release": for_training,
-            "metric_definition": "Advertised asking prices; no confirmed sale prices",
+            "metric_definition": "Advertised asking-price opportunity screen; no confirmed sale prices or valuation",
             "quality": {
                 "current_listings": len(current),
                 "signals_with_comparable_median": sum(

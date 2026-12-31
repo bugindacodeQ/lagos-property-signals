@@ -10,8 +10,10 @@ from property_signals.features.history import listing_history
 
 def listing_signals(connection: sqlite3.Connection, source_id: str, as_of: str | None = None) -> list[dict]:
     """Return one row per listing using observations and sightings known by as_of."""
-    cutoff = as_of or datetime.now(timezone.utc).isoformat()
-    datetime.fromisoformat(cutoff)
+    parsed_cutoff = datetime.fromisoformat(as_of) if as_of else datetime.now(timezone.utc)
+    if parsed_cutoff.tzinfo is None:
+        raise ValueError("as_of must include a timezone")
+    cutoff = parsed_cutoff.astimezone(timezone.utc).isoformat()
     observations = [
         (row["source_record_id"], row["observed_at"], row["row_sha256"],
          row["status"], row["asking_price_ngn"], row["area"],

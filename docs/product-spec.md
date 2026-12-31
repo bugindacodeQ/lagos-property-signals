@@ -32,6 +32,8 @@ The first customer is an **agent or brokerage**. The useful workflow is a daily 
 5. **Training export:** versioned point-in-time features with an `as_of` timestamp and source lineage. Sale-price labels are included only if verified transaction data is obtained.
 6. **Agent brief or change feed:** new listings, price reductions, status changes, and stale records filtered by area and property type.
 
+The explainable opportunity score is an asking-price screen. It is emitted only for active listings with at least five active peers in the same locality, property type, and bedroom group. It combines asking-price gap, observed price changes, and observed duration; it is not a sale-price valuation.
+
 ## Explicit exclusions from Release 1
 
 - Claiming a verified sold price from an asking price or a listing disappearance.

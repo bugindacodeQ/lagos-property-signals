@@ -17,6 +17,7 @@ from property_signals.clients import authenticate_client, client_has_source
 from property_signals.clean.npc_market import supported_lagos_sale_url
 from property_signals.config import DEFAULT_DB
 from property_signals.features.listings import listing_signals
+from property_signals.scoring.opportunity import score_listing
 from property_signals.features.history import listing_history
 from property_signals.ingest.partner_feed import require_rights
 from property_signals.ingest.geoboundaries import lagos_feature_collection
@@ -245,4 +246,5 @@ def signals(source_id: str, as_of: str | None = None,
             rows = listing_signals(connection, source_id, as_of)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail="Invalid as_of timestamp") from exc
-        return {"source_id": source_id, "items": rows[offset:offset + limit]}
+        return {"source_id": source_id, "metric_definition": "Asking-price screen, not a sale valuation",
+                "items": [score_listing(row) for row in rows[offset:offset + limit]]}
