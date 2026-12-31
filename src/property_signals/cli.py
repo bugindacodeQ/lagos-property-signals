@@ -19,6 +19,7 @@ from property_signals.ingest.discovery import (
     schedule_due,
 )
 from property_signals.ingest.partner_feed import import_partner_csv, record_rights
+from property_signals.ingest.geoboundaries import refresh_boundaries
 from property_signals.storage import connect, insert_market_areas, insert_market_months, latest_capture, store_capture
 from property_signals.publish import publish_listings, publish_market
 from property_signals.ops import health_report
@@ -79,9 +80,17 @@ def main() -> None:
     health.add_argument("--db", type=Path, default=DEFAULT_DB)
     health.add_argument("--max-market-age-hours", type=float, default=48)
     health.add_argument("--require-listings", action="store_true")
+    boundaries = subcommands.add_parser("refresh-boundaries", help="Fetch versioned Lagos state and LGA GeoJSON")
+    boundaries.add_argument("--db", type=Path, default=DEFAULT_DB)
+    boundaries.add_argument("--raw-dir", type=Path, default=DATA_DIR / "raw")
+    boundaries.add_argument("--s3-bucket")
     args = parser.parse_args()
 
-    if args.command == "capture-url":
+    if args.command == "refresh-boundaries":
+        with connect(args.db) as connection:
+            result = refresh_boundaries(connection, args.raw_dir, s3_bucket=args.s3_bucket)
+        print(json.dumps(result, indent=2))
+    elif args.command == "capture-url":
         status, content_type, body = fetch(args.url)
         with connect(args.db) as connection:
             result = store_capture(

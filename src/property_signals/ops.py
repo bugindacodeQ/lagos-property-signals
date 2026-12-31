@@ -31,6 +31,13 @@ def health_report(connection: sqlite3.Connection, *, max_market_age_hours: float
            AND valid_from <= ? AND (valid_until IS NULL OR valid_until >= ?)""",
         (datetime.now(ZoneInfo("Africa/Lagos")).date().isoformat(),) * 2,
     ).fetchone()[0]
+    eligible_listing_rows = connection.execute(
+        """SELECT COUNT(*) FROM listing_observations l JOIN source_rights r
+           ON l.source_id = r.source_id
+           WHERE r.redistribution_allowed = 1 AND r.valid_from <= ?
+           AND (r.valid_until IS NULL OR r.valid_until >= ?)""",
+        (datetime.now(ZoneInfo("Africa/Lagos")).date().isoformat(),) * 2,
+    ).fetchone()[0]
     return {
         "market_capture_at": capture[0] if capture else None,
         "market_capture_age_hours": age_hours,
@@ -38,5 +45,6 @@ def health_report(connection: sqlite3.Connection, *, max_market_age_hours: float
         "market_healthy": age_hours is not None and 0 <= age_hours <= max_market_age_hours and market_rows >= 20,
         "listing_rows": listing_rows,
         "current_listing_grants": rights_count,
-        "listing_product_ready": listing_rows > 0 and rights_count > 0,
+        "eligible_listing_rows": eligible_listing_rows,
+        "listing_product_ready": eligible_listing_rows > 0,
     }
