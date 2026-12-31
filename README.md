@@ -79,6 +79,13 @@ Store the issued key securely; it is printed only once. Grant a listing source t
 
 The source config is the boundary for one adapter. Additional discovery and ingestion methods can be added without changing the raw-object or provenance model.
 
+## Browse the market data portal
+
+The [market data portal](dashboard/README.md) offers a designed interface for
+selecting Lagos locality data, previewing real asking-price statistics, and
+downloading filtered CSV or full Parquet releases. It is a local market-data
+experience; listing delivery remains behind source rights and customer access.
+
 ## Repository layout
 
 | Path | Purpose |
