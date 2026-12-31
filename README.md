@@ -79,6 +79,17 @@ Store the issued key securely; it is printed only once. Grant a listing source t
 
 The source config is the boundary for one adapter. Additional discovery and ingestion methods can be added without changing the raw-object or provenance model.
 
+## Lagos administrative boundaries
+
+`geoBoundaries` is a second live, openly licensed source for state and LGA polygons. Its Nigeria release identifies 20 Lagos LGAs. The adapter verifies pinned SHA-256 digests before retaining raw GeoJSON and loading the Lagos subset into the warehouse. A changed upstream file fails closed for review.
+
+```powershell
+property-signals refresh-boundaries
+property-signals grant-client-source pilot_brokerage geoboundaries_nga
+```
+
+Customers with that source entitlement can fetch `/v1/geo/lagos-state` and `/v1/geo/lagos-lgas`. Responses carry the source, checksum, and CC BY 4.0 attribution. This source supplies geometry, not listings, sold prices, or property ownership records. The release comes from [geoBoundaries](https://www.geoboundaries.org/) with GRID3 attribution; see its [Nigeria ADM1](https://www.geoboundaries.org/api/current/gbOpen/NGA/ADM1/) and [ADM2](https://www.geoboundaries.org/api/current/gbOpen/NGA/ADM2/) metadata.
+
 ## Browse the market data portal
 
 The [market data portal](dashboard/README.md) offers a designed interface for

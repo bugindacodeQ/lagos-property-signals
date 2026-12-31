@@ -19,6 +19,7 @@ from property_signals.config import DEFAULT_DB
 from property_signals.features.listings import listing_signals
 from property_signals.features.history import listing_history
 from property_signals.ingest.partner_feed import require_rights
+from property_signals.ingest.geoboundaries import lagos_feature_collection
 from property_signals.storage import connect
 
 app = FastAPI(title="Lagos Property Signals", version="0.2.0")
@@ -56,6 +57,20 @@ def allowed(connection: sqlite3.Connection, client_id: str, source_id: str,
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/v1/geo/lagos-lgas")
+def lagos_lgas(client_id: str = Depends(authenticate)):
+    with warehouse() as connection:
+        allowed(connection, client_id, "geoboundaries_nga", market_data=True)
+        return lagos_feature_collection(connection, 2)
+
+
+@app.get("/v1/geo/lagos-state")
+def lagos_state(client_id: str = Depends(authenticate)):
+    with warehouse() as connection:
+        allowed(connection, client_id, "geoboundaries_nga", market_data=True)
+        return lagos_feature_collection(connection, 1)
 
 
 @app.get("/v1/market/areas")

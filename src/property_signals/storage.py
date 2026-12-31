@@ -33,6 +33,18 @@ def connect(path: Path) -> sqlite3.Connection:
         "CREATE INDEX IF NOT EXISTS idx_captures_url_time ON captures(source_url, fetched_at)"
     )
     connection.execute(
+        """CREATE TABLE IF NOT EXISTS geo_boundaries (
+            source_id TEXT NOT NULL,
+            admin_level INTEGER NOT NULL,
+            shape_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            geometry_json TEXT NOT NULL,
+            content_sha256 TEXT NOT NULL,
+            captured_at TEXT NOT NULL,
+            PRIMARY KEY (source_id, admin_level, shape_id, content_sha256)
+        )"""
+    )
+    connection.execute(
         """CREATE TABLE IF NOT EXISTS sources (
             source_id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
