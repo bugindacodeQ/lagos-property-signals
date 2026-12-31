@@ -8,6 +8,7 @@ on:
       - dashboard/**
       - src/**
       - sources/**
+      - public/**
       - pyproject.toml
   schedule:
     - cron: '15 7 * * *'

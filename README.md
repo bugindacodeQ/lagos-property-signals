@@ -84,9 +84,12 @@ The source config is the boundary for one adapter. Additional discovery and inge
 The [market data portal](dashboard/README.md) offers a designed interface for
 selecting Lagos locality data, previewing real asking-price statistics, and
 downloading filtered CSV or full Parquet releases. It is a local market-data
-experience; listing delivery remains behind source rights and customer access.
-The scheduled GitHub Actions workflow builds a public static version from the
-same verified market release and archives each version in `public/releases/`.
+experience, also published at https://bugindacodeq.github.io/lagos-property-signals/.
+Listing delivery remains behind source rights and customer access. The scheduled
+GitHub Actions workflow deploys a verified market release and archives each
+version in `public/releases/`. NPC currently returns HTTP 403 to the GitHub
+runner, so `scripts/refresh-market.ps1` is the local collection path; see
+`dashboard/README.md` for its machine and scheduling requirements.
 
 ## Repository layout
 

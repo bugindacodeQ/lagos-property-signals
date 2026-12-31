@@ -1,56 +1,40 @@
 # Market data portal
 
-The customer-facing market data portal combines a dataset selection and download
-flow with a compact property dashboard layout. It reads the latest published,
-versioned Lagos market release. The preview, row counts, and downloads come from
-real release files; CSV exports apply the selected filters. Parquet downloads
-contain the complete selected dataset. Downloads verify SHA-256 before serving.
+The public market site is live at https://bugindacodeq.github.io/lagos-property-signals/.
+It serves real, versioned Nigeria Property Centre asking-price statistics for Lagos.
+Area data can be filtered by property type and locality. CSV downloads follow the
+selected view; Parquet contains the full table. Bedroom-level citywide monthly
+figures are in the separate segment_monthly dataset. Bedroom-level locality
+statistics are unavailable from this source.
 
-Run from the repository root after installing the API extra:
+The site uses the requested Regrid Data Store and Dribbble reference for layout
+direction. No artwork from either reference is copied. Source attribution and the
+CC BY 4.0 license link appear in the footer. It does not offer listing records,
+transaction prices, or contact data.
+
+## Automation
+
+The GitHub Actions workflow checks code and tries a daily market refresh at
+08:15 Lagos time. NPC returned HTTP 403 to the first GitHub-hosted crawler.
+When collection fails, GitHub Pages redeploys the last verified release.
+
+The Windows script `scripts/refresh-market.ps1` collects from the machine that
+successfully reached NPC. It uses `.tmp/automation-repo` as an isolated clone,
+retains capture history, checks quality, and pushes release files. A data-only
+push triggers Pages deployment. Run the script once manually, then schedule it
+daily at 08:15 local time. The computer must be on with GitHub credentials
+available. Logs are written to `.tmp/market-refresh.log`. If NPC denies this
+machine, stop collection and use a licensed feed.
+
+## Local preview and operator dashboard
+
+Run the local portal from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[api]"
 .\.venv\Scripts\python.exe -m uvicorn dashboard.portal:app --host 127.0.0.1 --port 8001
 ```
 
-Open `http://127.0.0.1:8001`. Run `property-signals publish-market --parquet`
-first if no release exists. This local portal only serves the published NPC
-market statistics. It does not show listing records, sell data, or accept payment.
-Its layout direction uses the user-selected [Regrid Data Store](https://regrid.com/data-store)
-and [Landify screenshot](https://cdn.dribbble.com/userupload/44452117/file/4e23bdec98824fa893ea621cb0ca7c0e.jpg?resize=752x&vertical=center)
-as references. No artwork from those references is included.
-
-## Automated public site
-
-The workflow in `.github/workflows/market-site.yml` runs at 07:15 UTC
-(08:15 Lagos time) daily, on relevant code changes, or when manually run. It
-checks the code, collects only the configured NPC market pages, extracts the
-data, builds CSV and Parquet releases, checks freshness and minimum coverage,
-builds `public/`, archives releases under `public/releases/<release-id>/`,
-commits those public files with the GitHub Actions bot identity, and deploys
-the site to GitHub Pages. The browser checks for a new catalog every five
-minutes and reloads when the release ID changes. These are periodic snapshot
-updates; the source itself publishes market figures monthly.
-
-For the first deployment, set **Settings → Pages → Build and deployment →
-Source → GitHub Actions** in the repository. The deployment address should be
-`https://bugindacodeQ.github.io/lagos-property-signals/` once the workflow
-succeeds. Check the repository Actions tab for collection and deployment errors.
-The workflow keeps previous public releases in Git, so a failed collection
-does not replace the last good site. No protected listing or contact data is
-published through Pages.
-
-# Local operator dashboard
-
-Install the package with dashboard dependencies and launch from the repository root:
-
-```powershell
-python -m pip install -e ".[dashboard]"
-python -m streamlit run dashboard/app.py
-```
-
-The dashboard reads the local warehouse, shows licensed published market statistics,
-and only displays listing feeds with a current redistribution grant. It is an
-operator view; it does not provide customer authentication. Deploy the API with an
-API key for customer access. Map coordinates are shown only when supplied by a
-source and have not been independently verified.
+Open http://127.0.0.1:8001. For the internal operator dashboard, install
+`.[dashboard]` and run `python -m streamlit run dashboard/app.py`. The operator
+view reads the local warehouse. Its listing views require an actual licensed
+feed and are not a public customer product.
