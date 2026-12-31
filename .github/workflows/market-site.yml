@@ -38,15 +38,20 @@ jobs:
       - name: Check code
         run: python -m pytest -q
       - name: Collect permitted Lagos market pages
+        id: crawl
+        continue-on-error: true
         run: python -m property_signals.cli crawl-source sources/npc_market.json --max-pages 20 --delay-seconds 2
       - name: Extract and publish versioned market release
+        if: steps.crawl.outcome == 'success'
         run: |
           python -m property_signals.cli extract-market --all-captures --max-age-hours 24
           python -m property_signals.cli publish-market --parquet
           python -m property_signals.cli health-check
       - name: Build public site and archive release
+        if: steps.crawl.outcome == 'success'
         run: python -m dashboard.build_static --output public
       - name: Save public release history
+        if: steps.crawl.outcome == 'success'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
