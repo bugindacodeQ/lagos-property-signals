@@ -25,11 +25,12 @@ try {
         Invoke-Checked 'git' @('checkout', 'main')
         Invoke-Checked 'git' @('pull', '--ff-only', 'origin', 'main')
 
-        $python = Join-Path $automationRoot '.venv\Scripts\python.exe'
+        $python = Join-Path $projectRoot '.venv\Scripts\python.exe'
         if (-not (Test-Path $python)) {
-            Invoke-Checked 'py' @('-m', 'venv', '.venv')
+            throw 'Project .venv is missing; install the api and parquet extras before scheduling.'
         }
-        Invoke-Checked $python @('-m', 'pip', 'install', '-e', '.[api,parquet]')
+        $previousPythonPath = $env:PYTHONPATH
+        $env:PYTHONPATH = Join-Path $automationRoot 'src'
         Invoke-Checked $python @('-m', 'property_signals.cli', 'crawl-source', 'sources/npc_market.json', '--max-pages', '20', '--delay-seconds', '2', '--retry-failed')
         Invoke-Checked $python @('-m', 'property_signals.cli', 'extract-market', '--all-captures', '--max-age-hours', '24')
         Invoke-Checked $python @('-m', 'property_signals.cli', 'publish-market', '--parquet')
@@ -46,6 +47,7 @@ try {
         Write-Output 'Market refresh finished successfully.'
     }
     finally {
+        $env:PYTHONPATH = $previousPythonPath
         Pop-Location
     }
 }
