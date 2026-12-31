@@ -133,7 +133,79 @@ $('csv-link').addEventListener('click', event => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 });
+async function loadLgaMap() {
+  const url = staticMode ? './data/lagos-lgas.geojson' : '/api/geo/lagos-lgas';
+  try {
+    const response = await fetch(url, {cache: 'no-store'});
+    if (!response.ok) throw new Error('Boundary data is unavailable');
+    const collection = await response.json();
+    const features = collection.features || [];
+    if (features.length !== 20) throw new Error('Boundary data is incomplete');
+    const points = features.flatMap(feature => {
+      const polygons = feature.geometry.type === 'Polygon'
+        ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+      return polygons.flatMap(polygon => polygon.flatMap(ring => ring));
+    });
+    const xs = points.map(point => point[0]);
+    const ys = points.map(point => point[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const scale = Math.min(700 / (maxX - minX), 350 / (maxY - minY));
+    const offsetX = (760 - (maxX - minX) * scale) / 2;
+    const offsetY = (400 - (maxY - minY) * scale) / 2;
+    const project = point => [offsetX + (point[0] - minX) * scale,
+      400 - offsetY - (point[1] - minY) * scale];
+    const svg = $('lga-map');
+    const list = $('lga-list');
+    svg.replaceChildren();
+    list.replaceChildren();
+    const entries = [];
+    const select = name => {
+      for (const entry of entries) {
+        entry.path.classList.toggle('selected', entry.name === name);
+        entry.button.classList.toggle('selected', entry.name === name);
+        entry.button.setAttribute('aria-pressed', String(entry.name === name));
+      }
+      $('lga-name').textContent = name;
+      $('lga-description').textContent = 'Lagos local government area · geoBoundaries / GRID3';
+    };
+    for (const feature of features.sort((a, b) => a.properties.shapeName.localeCompare(b.properties.shapeName))) {
+      const name = feature.properties.shapeName;
+      const polygons = feature.geometry.type === 'Polygon'
+        ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+      const d = polygons.flatMap(polygon => polygon.map(ring => ring.map((point, index) => {
+        const [x, y] = project(point);
+        return `${index ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ') + ' Z')).join(' ');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', 'lga-shape');
+      path.setAttribute('aria-label', name);
+      path.setAttribute('tabindex', '0');
+      path.addEventListener('click', () => select(name));
+      path.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(name); }
+      });
+      svg.append(path);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name;
+      button.addEventListener('click', () => select(name));
+      list.append(button);
+      entries.push({name, path, button});
+    }
+    $('map-count').textContent = `${features.length} LGAs`;
+    $('geo-download').href = url;
+    select('Ikeja');
+  } catch (error) {
+    $('map-count').textContent = 'Unavailable';
+    $('lga-description').textContent = error.message;
+    $('geo-download').classList.add('disabled');
+  }
+}
+
 start();
+loadLgaMap();
 if (staticMode) setInterval(async () => {
   try {
     const response = await fetch(`./data/catalog.json?check=${Date.now()}`, {cache: 'no-store'});

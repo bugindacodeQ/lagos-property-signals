@@ -14,6 +14,7 @@
       <a class="nav-link active" href="./">◫ <span>Data store</span></a>
       <a class="nav-link" href="#coverage">▥ <span>Coverage</span></a>
       <a class="nav-link" href="#downloads">⇩ <span>Downloads</span></a>
+      <a class="nav-link" href="#map">LGA map</a>
       <div class="sidebar-bottom"><span class="live-dot"></span> Local market release<br><small>Published statistics · Lagos</small></div>
     </aside>
 
@@ -50,6 +51,11 @@
             <div class="table-wrap"><table><thead><tr><th>Locality</th><th>Median asking price</th><th>Typical range</th><th>Listing count</th><th>Monthly change</th></tr></thead><tbody id="results-body"><tr><td colspan="5" class="empty">Loading data…</td></tr></tbody></table></div>
             <div class="results-foot"><span id="source-period">Source period: —</span><span>NGN · Published market statistics</span></div>
           </div>
+        </section>
+
+        <section class="map-section" id="map" aria-labelledby="map-title">
+          <div class="map-heading"><div><div class="section-kicker">GEOGRAPHIC COVERAGE</div><h2 id="map-title">Explore Lagos LGAs</h2><p>Administrative boundaries provide geographic context for Lagos market data. Select a local government area to inspect its shape.</p></div><span id="map-count" class="row-badge">Loading boundaries</span></div>
+          <div class="map-layout"><div class="map-canvas"><svg id="lga-map" role="img" aria-label="Map of Lagos local government areas" viewBox="0 0 760 400"></svg><div class="map-attribution">Boundaries: geoBoundaries / GRID3 · CC BY 4.0</div></div><div class="map-detail"><div class="section-kicker">SELECTED AREA</div><h3 id="lga-name">Choose an LGA</h3><p id="lga-description">Select a shape on the map or an area below.</p><div id="lga-list" class="lga-list"></div><a id="geo-download" class="button secondary" href="#" download="lagos-lgas.geojson">Download GeoJSON <span>↗</span></a></div></div>
         </section>
 
         <section class="download-section" id="downloads"><div><div class="section-kicker">READY FOR YOUR WORKFLOW</div><h2>Download market data</h2><p>CSV includes the current filters. Parquet contains the complete underlying table; both are from the release above.</p></div><div class="download-actions"><a id="csv-link" class="button primary" href="#">Selected CSV <span>↗</span></a><a id="parquet-link" class="button secondary" href="#">Full Parquet <span>↗</span></a></div></section>
