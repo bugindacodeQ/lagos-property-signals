@@ -18,7 +18,7 @@ from property_signals.ingest.discovery import (
     next_pending, register_source, retry_failed,
     schedule_due,
 )
-from property_signals.ingest.partner_feed import import_partner_csv, record_rights
+from property_signals.ingest.partner_feed import import_partner_csv, pull_partner_csv, record_rights
 from property_signals.ingest.geoboundaries import refresh_boundaries
 from property_signals.storage import connect, insert_market_areas, insert_market_months, latest_capture, store_capture
 from property_signals.publish import publish_listings, publish_market
@@ -54,6 +54,12 @@ def main() -> None:
     partner.add_argument("input", type=Path)
     partner.add_argument("--db", type=Path, default=DEFAULT_DB)
     partner.add_argument("--raw-dir", type=Path, default=DATA_DIR / "raw")
+    partner.add_argument("--s3-bucket")
+    remote_partner = subcommands.add_parser("pull-partner-csv", help="Poll a licensed HTTPS listing feed")
+    remote_partner.add_argument("config", type=Path)
+    remote_partner.add_argument("--db", type=Path, default=DEFAULT_DB)
+    remote_partner.add_argument("--raw-dir", type=Path, default=DATA_DIR / "raw")
+    remote_partner.add_argument("--s3-bucket")
     market_release = subcommands.add_parser("publish-market", help="Build a versioned market-data release")
     market_release.add_argument("--output-root", type=Path, default=DATA_DIR / "releases")
     market_release.add_argument("--s3-bucket")
@@ -205,9 +211,17 @@ def main() -> None:
     elif args.command == "import-partner-csv":
         with connect(args.db) as connection:
             total, inserted = import_partner_csv(
-                connection, source_id=args.source_id, path=args.input, raw_dir=args.raw_dir
+                connection, source_id=args.source_id, path=args.input,
+                raw_dir=args.raw_dir, s3_bucket=args.s3_bucket,
             )
         print(f"Read {total} partner listings; inserted {inserted} new observations")
+    elif args.command == "pull-partner-csv":
+        with connect(args.db) as connection:
+            total, inserted = pull_partner_csv(
+                connection, config_path=args.config, raw_dir=args.raw_dir,
+                s3_bucket=args.s3_bucket,
+            )
+        print(f"Fetched {total} partner listings; inserted {inserted} new observations")
     elif args.command == "publish-market":
         with connect(args.db) as connection:
             release_dir = publish_market(
@@ -240,7 +254,9 @@ def main() -> None:
         with connect(args.db) as connection:
             report = health_report(connection, max_market_age_hours=args.max_market_age_hours)
         print(json.dumps(report, indent=2))
-        if not report["market_healthy"] or (args.require_listings and not report["listing_product_ready"]):
+        if (args.require_listings and not report["listing_product_ready"]) or (
+            not args.require_listings and not report["market_healthy"]
+        ):
             raise SystemExit(1)
 
 

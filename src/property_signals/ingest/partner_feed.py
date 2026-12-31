@@ -4,12 +4,16 @@ import csv
 import hashlib
 import io
 import json
+import os
 import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
 from property_signals.storage import store_capture
+from property_signals.ingest.http import USER_AGENT
 
 REQUIRED_COLUMNS = {
     "source_record_id", "status", "asking_price_ngn", "area", "property_type"
@@ -78,10 +82,59 @@ def require_rights(connection: sqlite3.Connection, source_id: str, *, training: 
 
 
 def import_partner_csv(
-    connection: sqlite3.Connection, *, source_id: str, path: Path, raw_dir: Path
+    connection: sqlite3.Connection, *, source_id: str, path: Path, raw_dir: Path,
+    s3_bucket: str | None = None,
 ) -> tuple[int, int]:
+    return import_partner_bytes(
+        connection, source_id=source_id, body=path.read_bytes(), raw_dir=raw_dir,
+        source_url=f"partner-file://{source_id}/{path.name}", s3_bucket=s3_bucket,
+    )
+
+
+def pull_partner_csv(connection: sqlite3.Connection, *, config_path: Path,
+                     raw_dir: Path, s3_bucket: str | None = None) -> tuple[int, int]:
+    """Poll one explicitly licensed HTTPS CSV feed without recording its secret."""
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    source_id = config["source_id"]
     require_rights(connection, source_id)
-    body = path.read_bytes()
+    url = config["feed_url"]
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("Feed URL must be HTTPS without embedded credentials, query, or fragment")
+    headers = {"User-Agent": USER_AGENT, "Accept": "text/csv"}
+    auth_env = config.get("authorization_env")
+    if auth_env:
+        secret = os.environ.get(auth_env)
+        if not secret:
+            raise ValueError(f"Missing feed authorization environment variable: {auth_env}")
+        headers["Authorization"] = secret
+    class SameHostRedirect(HTTPRedirectHandler):
+        def redirect_request(self, request, fp, code, msg, headers, newurl):
+            destination = urlsplit(newurl)
+            if destination.scheme != "https" or destination.hostname != parsed.hostname:
+                raise ValueError("Feed redirected outside its HTTPS host")
+            return super().redirect_request(request, fp, code, msg, headers, newurl)
+
+    request = Request(url, headers=headers)
+    max_bytes = 20 * 1024 * 1024
+    with build_opener(SameHostRedirect()).open(request, timeout=45) as response:
+        if response.status != 200:
+            raise ValueError(f"Feed returned HTTP {response.status}")
+        if urlsplit(response.geturl()).hostname != parsed.hostname:
+            raise ValueError("Feed redirected to another host")
+        body = response.read(max_bytes + 1)
+        if len(body) > max_bytes:
+            raise ValueError("Feed exceeds 20 MiB limit")
+    return import_partner_bytes(
+        connection, source_id=source_id, body=body, raw_dir=raw_dir, source_url=url,
+        s3_bucket=s3_bucket,
+    )
+
+
+def import_partner_bytes(connection: sqlite3.Connection, *, source_id: str,
+                         body: bytes, raw_dir: Path, source_url: str,
+                         s3_bucket: str | None = None) -> tuple[int, int]:
+    require_rights(connection, source_id)
     reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig")))
     missing = REQUIRED_COLUMNS - set(reader.fieldnames or [])
     if missing:
@@ -130,8 +183,9 @@ def import_partner_csv(
         prepared.append((record, price, row_sha, latitude, longitude, area_sqm))
 
     capture = store_capture(
-        connection, raw_dir=raw_dir, source_url=f"partner-file://{source_id}/{path.name}",
+        connection, raw_dir=raw_dir, source_url=source_url,
         status_code=200, content_type="text/csv", body=body, source_id=source_id,
+        s3_bucket=s3_bucket,
     )
     inserted = 0
     try:

@@ -50,11 +50,26 @@ The command checks that the evidence file exists and stores its SHA-256 hash; it
 ```powershell
 property-signals record-rights path\to\reviewed-grant.json
 property-signals import-partner-csv partner_source_id path\to\real-feed.csv
+property-signals pull-partner-csv path\to\private-feed-config.json
 property-signals publish-listings partner_source_id
 property-signals publish-listings partner_source_id --for-training
 ```
 
 The last command succeeds only when training rights are recorded. Keep rights documents and partner feed files out of Git.
+
+For an approved recurring HTTPS feed, keep its config in `private/`:
+
+```json
+{
+  "source_id": "partner_source_id",
+  "feed_url": "https://partner.example/exports/lagos-sale.csv",
+  "authorization_env": "PARTNER_FEED_AUTHORIZATION"
+}
+```
+
+Set `PARTNER_FEED_AUTHORIZATION` to the complete HTTP Authorization value in the process environment. The collector checks source rights **before** fetching, restricts redirects to the same HTTPS host, rejects credentials in URLs, caps responses at 20 MiB, and stores the original bytes and capture metadata. Add `--s3-bucket YOUR_BUCKET` to mirror raw captures; use the same option with `publish-listings` for versioned customer exports. Schedule this command only after a real source grant and feed credentials are in place.
+
+`scripts/run_listing_daily.ps1 -ConfigPath private/feed.json -S3Bucket YOUR_BUCKET` runs collection, Parquet release creation, and a listing-specific health check in sequence. The health check requires at least 20 distinct listing IDs from one cleared source, observations on two separate days, and a latest sighting no older than 48 hours. These are minimum operational checks; buyer acceptance, coverage, and contract obligations must still be reviewed separately.
 
 ## Source procurement questions
 
