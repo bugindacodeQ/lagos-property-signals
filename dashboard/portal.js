@@ -1,9 +1,12 @@
 const $ = (id) => document.getElementById(id);
+const staticMode = Boolean(window.PROPERTY_SIGNALS_STATIC);
 const money = (value) => value === '' || value == null ? '—' : '₦' + Number(value).toLocaleString('en-NG');
 const count = (value) => value === '' || value == null ? '—' : Number(value).toLocaleString('en-NG');
 let catalog = null;
 let activeFile = 'areas.csv';
 let requestNumber = 0;
+let selectedRows = [];
+let selectedFields = [];
 
 function setNotice(message, error = false) {
   $('notice').textContent = message;
@@ -12,11 +15,11 @@ function setNotice(message, error = false) {
 
 function updateDownloads() {
   const base = activeFile.replace('.csv', '');
-  const query = new URLSearchParams({segment: $('segment').value, bedrooms: $('bedrooms').value, area: $('area').value.trim()});
-  $('csv-link').href = catalog ? `/download/view.csv?${query}` : '#';
+  const query = new URLSearchParams({segment: $('segment').value, bedrooms: 'all', area: $('area').value.trim()});
+  $('csv-link').href = staticMode ? '#' : catalog ? `/download/view.csv?${query}` : '#';
   const name = `${base}.parquet`;
   const available = Boolean(catalog?.files[name]);
-  $('parquet-link').href = available ? `/download/${name}` : '#';
+  $('parquet-link').href = available ? (staticMode ? `./data/${name}` : `/download/${name}`) : '#';
   for (const link of [$('csv-link'), $('parquet-link')]) {
     link.classList.toggle('disabled', !catalog || (link.id === 'parquet-link' && !available));
     link.setAttribute('aria-disabled', String(!catalog || (link.id === 'parquet-link' && !available)));
@@ -55,15 +58,31 @@ function renderRows(rows) {
 async function loadPreview() {
   const serial = ++requestNumber;
   const segment = $('segment').value;
-  const bedrooms = $('bedrooms').value;
+  const bedrooms = 'all';
   const area = $('area').value.trim();
   const query = new URLSearchParams({segment, bedrooms, area});
   try {
-    const response = await fetch(`/api/preview?${query}`);
-    if (!response.ok) throw new Error((await response.json()).detail || 'Could not load dataset preview');
-    const data = await response.json();
+    let data;
+    if (staticMode) {
+      const name = segment === 'all_residential' && bedrooms === 'all' ? 'areas' : 'segments';
+      const response = await fetch(`./data/${name}.json`, {cache: 'no-store'});
+      if (!response.ok) throw new Error('Could not load dataset preview');
+      let rows = await response.json();
+      if (name === 'segments') rows = rows.filter(row => row.segment === segment && (row.bedrooms || 'all') === bedrooms);
+      if (area) rows = rows.filter(row => row.area.toLocaleLowerCase().includes(area.toLocaleLowerCase()));
+      rows.sort((a, b) => a.area.localeCompare(b.area));
+      data = {rows, count: rows.length, dataset_file: `${name}.csv`};
+    } else {
+      const response = await fetch(`/api/preview?${query}`);
+      if (!response.ok) throw new Error((await response.json()).detail || 'Could not load dataset preview');
+      data = await response.json();
+    }
     if (serial !== requestNumber) return;
     activeFile = data.dataset_file;
+    selectedRows = data.rows;
+    selectedFields = activeFile === 'areas.csv'
+      ? ['area', 'median_asking_ngn', 'typical_low_ngn', 'typical_high_ngn', 'listing_count', 'month_change_pct']
+      : ['source_url', 'source_capture_sha256', 'captured_at', 'segment', 'bedrooms', 'release_month', 'area', 'median_asking_ngn', 'typical_low_ngn', 'typical_high_ngn', 'listing_count', 'month_change_pct'];
     $('row-count').textContent = `${data.count.toLocaleString('en-NG')} rows`;
     $('result-subtitle').textContent = `${segment === 'all_residential' ? 'All residential' : segment === 'houses' ? 'Houses' : 'Flats & apartments'} · ${bedrooms === 'all' ? 'all bedrooms' : `${bedrooms} bedroom${bedrooms === '1' ? '' : 's'}`}`;
     renderRows(data.rows);
@@ -76,7 +95,7 @@ async function loadPreview() {
 
 async function start() {
   try {
-    const response = await fetch('/api/catalog');
+    const response = await fetch(staticMode ? './data/catalog.json' : '/api/catalog', {cache: 'no-store'});
     if (!response.ok) throw new Error((await response.json()).detail || 'Could not load the release');
     catalog = await response.json();
     $('area-count').textContent = count(catalog.quality.area_rows);
@@ -98,9 +117,26 @@ async function start() {
 }
 
 let searchTimer;
-$('segment').addEventListener('change', () => { if ($('segment').value === 'all_residential') $('bedrooms').value = 'all'; $('bedrooms').disabled = $('segment').value === 'all_residential'; loadPreview(); });
-$('bedrooms').addEventListener('change', loadPreview);
+$('segment').addEventListener('change', loadPreview);
 $('area').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadPreview, 180); });
-$('reset').addEventListener('click', () => { $('segment').value = 'all_residential'; $('bedrooms').value = 'all'; $('bedrooms').disabled = true; $('area').value = ''; loadPreview(); });
-$('bedrooms').disabled = true;
+$('reset').addEventListener('click', () => { $('segment').value = 'all_residential'; $('area').value = ''; loadPreview(); });
+$('csv-link').addEventListener('click', event => {
+  if (!staticMode) return;
+  event.preventDefault();
+  if (!catalog) return;
+  const escapeCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
+  const lines = [selectedFields.join(','), ...selectedRows.map(row => selectedFields.map(field => escapeCell(row[field])).join(','))];
+  const blob = new Blob([lines.join('\r\n') + '\r\n'], {type: 'text/csv;charset=utf-8'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `lagos_market_${catalog.release_id}_selection.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+});
 start();
+if (staticMode) setInterval(async () => {
+  try {
+    const response = await fetch(`./data/catalog.json?check=${Date.now()}`, {cache: 'no-store'});
+    if (response.ok && (await response.json()).release_id !== catalog?.release_id) location.reload();
+  } catch (_) { /* Keep the last verified release visible during a network interruption. */ }
+}, 300000);

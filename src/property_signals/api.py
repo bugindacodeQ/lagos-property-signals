@@ -120,6 +120,8 @@ def market_monthly(client_id: str = Depends(authenticate)):
 @app.get("/v1/market/segments")
 def market_segments(segment: str | None = None, bedrooms: int | None = Query(default=None, ge=0, le=30),
                     area: str | None = None, client_id: str = Depends(authenticate)):
+    if bedrooms is not None:
+        raise HTTPException(status_code=422, detail="Bedroom-level locality statistics are unavailable from this source")
     with warehouse() as connection:
         allowed(connection, client_id, "npc_market", market_data=True)
         rows = connection.execute(
@@ -146,6 +148,8 @@ def market_segments(segment: str | None = None, bedrooms: int | None = Query(def
                                "houses" if "/houses/" in path.path else "all_residential")
             bedroom_text = parse_qs(path.query).get("bedrooms", [None])[0]
             item["bedrooms"] = int(bedroom_text) if bedroom_text and bedroom_text.isdigit() else None
+            if item["bedrooms"] is not None:
+                continue
             if segment and item["segment"] != segment:
                 continue
             if bedrooms is not None and item["bedrooms"] != bedrooms:

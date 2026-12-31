@@ -20,6 +20,26 @@ Its layout direction uses the user-selected [Regrid Data Store](https://regrid.c
 and [Landify screenshot](https://cdn.dribbble.com/userupload/44452117/file/4e23bdec98824fa893ea621cb0ca7c0e.jpg?resize=752x&vertical=center)
 as references. No artwork from those references is included.
 
+## Automated public site
+
+The workflow in `.github/workflows/market-site.yml` runs at 07:15 UTC
+(08:15 Lagos time) daily, on relevant code changes, or when manually run. It
+checks the code, collects only the configured NPC market pages, extracts the
+data, builds CSV and Parquet releases, checks freshness and minimum coverage,
+builds `public/`, archives releases under `public/releases/<release-id>/`,
+commits those public files with the GitHub Actions bot identity, and deploys
+the site to GitHub Pages. The browser checks for a new catalog every five
+minutes and reloads when the release ID changes. These are periodic snapshot
+updates; the source itself publishes market figures monthly.
+
+For the first deployment, set **Settings → Pages → Build and deployment →
+Source → GitHub Actions** in the repository. The deployment address should be
+`https://bugindacodeQ.github.io/lagos-property-signals/` once the workflow
+succeeds. Check the repository Actions tab for collection and deployment errors.
+The workflow keeps previous public releases in Git, so a failed collection
+does not replace the last good site. No protected listing or contact data is
+published through Pages.
+
 # Local operator dashboard
 
 Install the package with dashboard dependencies and launch from the repository root:

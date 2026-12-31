@@ -1,0 +1,3 @@
+# Published release bytes must remain identical to manifest SHA-256 digests.
+public/** binary
+.github/workflows/*.yml text eol=lf

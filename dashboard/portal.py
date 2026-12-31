@@ -81,8 +81,8 @@ def preview(segment: str = Query(default="all_residential"),
             bedrooms: str = Query(default="all"), area: str = Query(default="")):
     if segment not in {"all_residential", "flats_apartments", "houses"}:
         raise HTTPException(status_code=422, detail="Unknown segment")
-    if bedrooms != "all" and (not bedrooms.isdigit() or not 1 <= int(bedrooms) <= 5):
-        raise HTTPException(status_code=422, detail="Bedrooms must be all or 1–5")
+    if bedrooms != "all":
+        raise HTTPException(status_code=422, detail="Bedroom-level locality statistics are unavailable from this source")
     folder, manifest = current_release()
     name = "areas.csv" if segment == "all_residential" and bedrooms == "all" else "segments.csv"
     path = verified_file(folder, manifest, name)

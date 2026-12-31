@@ -56,7 +56,7 @@ To package the real licensed market data as versioned locality and monthly CSVs 
 property-signals publish-market
 ```
 
-The output is under `data/releases/lagos_market_areas/npc_market/`. It includes overall locality and monthly tables plus segment tables for every captured and extracted Lagos market page. Repeating the command with unchanged inputs returns the same release ID. Add `--s3-bucket YOUR_BUCKET` to upload the release files and manifest to S3.
+The output is under `data/releases/lagos_market_areas/npc_market/`. It includes overall locality and monthly tables, locality tables by property type, and citywide monthly series by property type and bedroom count. NPC currently repeats its unfiltered locality table on bedroom-filtered pages, so bedroom-level locality prices are excluded. Repeating the command with unchanged inputs returns the same release ID. Add `--s3-bucket YOUR_BUCKET` to upload the release files and manifest to S3.
 Install `.[parquet]` and add `--parquet` to include typed Parquet files in the same content-addressed release.
 
 For a daily market-data run, create the virtual environment and invoke `scripts/run_market_daily.ps1` from Task Scheduler or another scheduler. On this machine, `PropertySignals-MarketDaily` is registered for 08:00 Africa/Lagos. The script stops if a crawl fails or if the Lagos capture is older than 48 hours. The local task requires this computer and its network to be available.
@@ -85,6 +85,8 @@ The [market data portal](dashboard/README.md) offers a designed interface for
 selecting Lagos locality data, previewing real asking-price statistics, and
 downloading filtered CSV or full Parquet releases. It is a local market-data
 experience; listing delivery remains behind source rights and customer access.
+The scheduled GitHub Actions workflow builds a public static version from the
+same verified market release and archives each version in `public/releases/`.
 
 ## Repository layout
 

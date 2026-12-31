@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lagos Property Signals · Data Store</title>
+  <link rel="stylesheet" href="./portal.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="./"><span class="brand-icon">▦</span><span>Property<span class="brand-accent">Signals</span><small>LAGOS DATA STUDIO</small></span></a>
+      <div class="nav-heading">WORKSPACE</div>
+      <a class="nav-link active" href="./">◫ <span>Data store</span></a>
+      <a class="nav-link" href="#coverage">▥ <span>Coverage</span></a>
+      <a class="nav-link" href="#downloads">⇩ <span>Downloads</span></a>
+      <div class="sidebar-bottom"><span class="live-dot"></span> Local market release<br><small>Published statistics · Lagos</small></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div class="crumb">Workspace <span>/</span> Data store</div><div class="top-note">Lagos, Nigeria <span class="top-avatar">LS</span></div></header>
+      <div class="content">
+        <section class="hero">
+          <div><div class="eyebrow">PROPERTY DATA · SELF SERVE</div><h1>Explore Lagos market data</h1><p>Choose a property segment, inspect locality statistics, and download a versioned dataset for your analysis.</p></div>
+          <div class="hero-mark" aria-hidden="true"><span>▥</span><span>⌁</span><span>◫</span></div>
+        </section>
+
+        <div id="notice" class="notice" role="status">Loading the latest published release…</div>
+
+        <section class="stats" aria-label="Release summary">
+          <div class="stat-card"><div class="stat-label">Area records</div><div id="area-count" class="stat-value">—</div><small>Overall Lagos market page</small></div>
+          <div class="stat-card"><div class="stat-label">Segment records</div><div id="segment-count" class="stat-value">—</div><small>Area by property type</small></div>
+          <div class="stat-card"><div class="stat-label">Market period</div><div id="period" class="stat-value stat-date">—</div><small>Source publication period</small></div>
+          <div class="stat-card"><div class="stat-label">Release ID</div><div id="release-id" class="stat-value stat-code">—</div><small>Versioned, integrity checked</small></div>
+        </section>
+
+        <section class="workspace" id="coverage">
+          <aside class="filters">
+            <div class="section-kicker">BUILD YOUR VIEW</div><h2>Select data</h2>
+            <label for="segment">Property segment</label>
+            <select id="segment"><option value="all_residential">All residential</option><option value="flats_apartments">Flats & apartments</option><option value="houses">Houses</option></select>
+            <label for="area">Search locality</label>
+            <input id="area" type="search" placeholder="e.g. Ikeja, Lekki, Ajah" autocomplete="off">
+            <button id="reset" class="reset" type="button">Clear filters</button>
+            <div class="filter-foot"><span>ⓘ</span><p>Prices are advertised asking prices. They are not completed sale prices or valuations.</p></div>
+          </aside>
+
+          <div class="results">
+            <div class="results-head"><div><div class="section-kicker">DATASET PREVIEW</div><h2>Locality price index</h2><p id="result-subtitle">Loading available areas…</p></div><span id="row-count" class="row-badge">— rows</span></div>
+            <div class="table-wrap"><table><thead><tr><th>Locality</th><th>Median asking price</th><th>Typical range</th><th>Listing count</th><th>Monthly change</th></tr></thead><tbody id="results-body"><tr><td colspan="5" class="empty">Loading data…</td></tr></tbody></table></div>
+            <div class="results-foot"><span id="source-period">Source period: —</span><span>NGN · Published market statistics</span></div>
+          </div>
+        </section>
+
+        <section class="download-section" id="downloads"><div><div class="section-kicker">READY FOR YOUR WORKFLOW</div><h2>Download market data</h2><p>CSV includes the current filters. Parquet contains the complete underlying table; both are from the release above.</p></div><div class="download-actions"><a id="csv-link" class="button primary" href="#">Selected CSV <span>↗</span></a><a id="parquet-link" class="button secondary" href="#">Full Parquet <span>↗</span></a></div></section>
+        <footer><span id="provenance">Source: Nigeria Property Centre House Price Index</span><a id="source-link" href="https://nigeriapropertycentre.com/market-trends/average-prices/for-sale/lagos" target="_blank" rel="noopener noreferrer">View source ↗</a><a id="license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 ↗</a></footer>
+      </div>
+    </main>
+  </div>
+  <script>window.PROPERTY_SIGNALS_STATIC = true;</script>
+  <script src="./portal.js" defer></script>
+</body>
+</html>

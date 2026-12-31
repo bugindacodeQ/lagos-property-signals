@@ -178,16 +178,20 @@ def publish_market(
             segment = "all_residential"
         bedroom_text = parse_qs(parsed_url.query).get("bedrooms", [None])[0]
         bedrooms = int(bedroom_text) if bedroom_text and bedroom_text.isdigit() else None
-        for row in connection.execute(
-            """SELECT release_month, area, median_asking_ngn, typical_low_ngn,
-                      typical_high_ngn, listing_count, month_change_pct
-               FROM market_area_observations WHERE source_id = 'npc_market'
-                 AND source_url = ? AND content_sha256 = ? ORDER BY area""",
-            (segment_url, segment_digest),
-        ):
-            segment_rows.append(dict(zip(segment_columns,
-                                         (segment_url, segment_digest, captured_at,
-                                          segment, bedrooms, *row))))
+        # NPC's bedroom pages vary the citywide monthly series, but currently
+        # repeat the unfiltered locality table. Publishing those rows as
+        # bedroom-level area prices would create false segment observations.
+        if bedrooms is None:
+            for row in connection.execute(
+                """SELECT release_month, area, median_asking_ngn, typical_low_ngn,
+                          typical_high_ngn, listing_count, month_change_pct
+                   FROM market_area_observations WHERE source_id = 'npc_market'
+                     AND source_url = ? AND content_sha256 = ? ORDER BY area""",
+                (segment_url, segment_digest),
+            ):
+                segment_rows.append(dict(zip(segment_columns,
+                                             (segment_url, segment_digest, captured_at,
+                                              segment, bedrooms, *row))))
         for row in connection.execute(
             """SELECT release_month, median_asking_ngn, typical_low_ngn,
                       typical_high_ngn, listing_count, month_change_pct,
