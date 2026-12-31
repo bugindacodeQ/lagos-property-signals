@@ -10,6 +10,9 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 
 from property_signals.config import DATA_DIR
+from property_signals.config import DEFAULT_DB
+from property_signals.ingest.geoboundaries import lagos_feature_collection
+from property_signals.storage import connect
 
 APP_DIR = Path(__file__).resolve().parent
 RELEASE_ROOT = DATA_DIR / "releases" / "lagos_market_areas" / "npc_market"
@@ -74,6 +77,17 @@ def catalog():
         "quality": manifest["quality"],
         "files": manifest["files"],
     }
+
+
+@app.get("/api/geo/lagos-lgas")
+def lagos_lgas():
+    if not DEFAULT_DB.is_file():
+        raise HTTPException(status_code=503, detail="Boundary dataset unavailable")
+    with connect(DEFAULT_DB) as connection:
+        collection = lagos_feature_collection(connection, 2)
+    if len(collection["features"]) != 20:
+        raise HTTPException(status_code=503, detail="Boundary dataset incomplete")
+    return collection
 
 
 @app.get("/api/preview")

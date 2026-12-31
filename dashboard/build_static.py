@@ -8,6 +8,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.portal import APP_DIR, catalog, current_release, verified_file
+from property_signals.config import DEFAULT_DB
+from property_signals.ingest.geoboundaries import lagos_feature_collection
+from property_signals.storage import connect
 
 
 def build(output: Path) -> str:
@@ -43,7 +46,8 @@ def build(output: Path) -> str:
 
     current_names = {"areas.csv", "areas.parquet", "monthly.csv", "monthly.parquet",
                      "segments.csv", "segments.parquet", "segment_monthly.csv",
-                     "segment_monthly.parquet", "catalog.json", "areas.json", "segments.json"}
+                     "segment_monthly.parquet", "catalog.json", "areas.json", "segments.json",
+                     "lagos-lgas.geojson"}
     for path in data.iterdir():
         if path.is_file() and path.name in current_names:
             path.unlink()
@@ -60,6 +64,14 @@ def build(output: Path) -> str:
         json.dumps(catalog(), ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
+    if DEFAULT_DB.is_file():
+        with connect(DEFAULT_DB) as connection:
+            boundaries = lagos_feature_collection(connection, 2)
+        if len(boundaries["features"]) == 20:
+            (data / "lagos-lgas.geojson").write_text(
+                json.dumps(boundaries, ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
     for name in ("areas", "segments"):
         with verified_file(folder, manifest, f"{name}.csv").open(
             newline="", encoding="utf-8"
