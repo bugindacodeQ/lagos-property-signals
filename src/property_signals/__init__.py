@@ -1,0 +1,1 @@
+"""Lagos property signal pipeline."""

@@ -1,0 +1,19 @@
+{
+  "source_id": "npc_market",
+  "name": "Nigeria Property Centre market statistics",
+  "source_type": "published_market_data",
+  "refresh_hours": 24,
+  "robots_required": true,
+  "exact_paths": true,
+  "seed_urls": [
+    "https://nigeriapropertycentre.com/market-trends/average-prices/for-sale/lagos"
+  ],
+  "allowed_url_prefixes": [
+    "https://nigeriapropertycentre.com/market-trends/average-prices/for-sale/lagos",
+    "https://nigeriapropertycentre.com/market-trends/average-prices/for-sale/flats-apartments/lagos",
+    "https://nigeriapropertycentre.com/market-trends/average-prices/for-sale/houses/lagos"
+  ],
+  "attribution_url": "https://nigeriapropertycentre.com/market-trends/average-prices",
+  "license": "CC BY 4.0 for defined Market Data only; listing-level content excluded",
+  "notes": "Published market statistics, not property listing records or completed sale prices"
+}

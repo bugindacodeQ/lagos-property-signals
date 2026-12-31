@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "property-signal-pipeline"
+version = "0.2.0"
+description = "Lagos property market intelligence pipeline and licensed B2B data delivery"
+requires-python = ">=3.11"
+dependencies = ["beautifulsoup4>=4.12", "tzdata>=2025.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8"]
+dashboard = ["streamlit>=1.40", "pandas>=2.2", "pydeck>=0.9"]
+api = ["fastapi>=0.115", "uvicorn>=0.30"]
+s3 = ["boto3>=1.35"]
+parquet = ["pyarrow>=18"]
+
+[project.scripts]
+property-signals = "property_signals.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
