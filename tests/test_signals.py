@@ -35,7 +35,7 @@ def test_signals_do_not_see_future_prices_and_require_enough_comparables():
                VALUES (?, ?, ?, ?, ?)""",
             ("agency", "A0", "2026-02-01T00:00:00+00:00", "future-capture", "future"),
         )
-        early = listing_signals(connection, "agency", "2026-01-15T00:00:00+00:00")
+        early = listing_signals(connection, "agency", "2026-01-02T00:00:00+00:00")
         assert early[0]["asking_price_ngn"] == 100
         assert early[0]["comparable_count"] == 6
         assert early[0]["comparable_median_asking_ngn"] == 135

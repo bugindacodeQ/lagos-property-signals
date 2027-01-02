@@ -38,5 +38,7 @@ def test_listing_release_has_latest_state_and_price_change():
         assert len(current) == 1
         assert current[0]["asking_price_ngn"] == 90
         assert current[0]["last_seen_at"] == "2026-12-03T00:00:00+00:00"
+        assert current[0]["is_stale"] is True
+        assert datasets["signals.csv"][1][0]["is_stale"] is True
         assert [(event["field"], event["old_value"], event["new_value"])
                 for event in changes] == [("asking_price_ngn", 100, 90)]

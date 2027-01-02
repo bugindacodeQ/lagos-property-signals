@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from property_signals.ingest.partner_feed import require_rights
-from property_signals.features.listings import listing_signals
+from property_signals.features.listings import is_stale, listing_signals
 from property_signals.scoring.opportunity import score_listing
 from property_signals.features.history import listing_history
 from property_signals.clean.npc_market import supported_lagos_sale_url
@@ -36,7 +36,7 @@ def _parquet_bytes(columns: list[str], rows: list[dict]) -> bytes:
                 "current_listings", "bathrooms", "bedrooms", "opportunity_score"}
     floats = {"month_change_pct", "baths", "latitude", "longitude", "floor_area_sqm",
               "price_change_pct", "below_comparable_median_pct"}
-    booleans = {"reconstructed"}
+    booleans = {"reconstructed", "is_stale"}
     schema = pa.schema([
         pa.field(name, pa.int64() if name in integers else
                  pa.float64() if name in floats else
@@ -278,18 +278,20 @@ def publish_listings(
                     })
     current.sort(key=lambda row: row["source_record_id"])
     changes.sort(key=lambda row: (row["changed_at"], row["source_record_id"], row["field"]))
-    current_columns = ["source_id", "source_record_id", "status", "asking_price_ngn",
+    as_of = datetime.now(timezone.utc).isoformat()
+    for row in current:
+        row["is_stale"] = is_stale(row["last_seen_at"], datetime.fromisoformat(as_of))
+    current_columns = ["source_id", "source_record_id", "status", "is_stale", "asking_price_ngn",
                        "address_raw", "area", "property_type", "beds", "baths",
                        "listing_url", "listed_at", "latitude", "longitude",
                        "floor_area_sqm",
                        "first_seen_at", "last_seen_at", "capture_sha256"]
     change_columns = ["source_id", "source_record_id", "changed_at", "field",
                       "old_value", "new_value", "capture_sha256"]
-    as_of = max(row["last_seen_at"] for row in current)
     signals = [score_listing(row) for row in listing_signals(connection, source_id, as_of)]
     signal_columns = ["source_id", "source_record_id", "as_of", "status",
                       "asking_price_ngn", "area", "property_type", "beds",
-                      "first_seen_at", "last_seen_at", "days_observed",
+                      "first_seen_at", "last_seen_at", "is_stale", "days_observed",
                       "price_change_count", "price_change_pct", "comparable_count",
                       "comparable_median_asking_ngn", "below_comparable_median_pct",
                       "coordinate_precision", "opportunity_score", "score_confidence",

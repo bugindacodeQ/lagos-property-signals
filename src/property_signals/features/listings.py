@@ -8,6 +8,11 @@ from statistics import median
 from property_signals.features.history import listing_history
 
 
+def is_stale(last_seen_at: str, as_of: datetime) -> bool:
+    """A listing unseen for more than seven days is no longer fresh."""
+    return (as_of - datetime.fromisoformat(last_seen_at).astimezone(timezone.utc)).total_seconds() > 7 * 86400
+
+
 def listing_signals(connection: sqlite3.Connection, source_id: str, as_of: str | None = None) -> list[dict]:
     """Return one row per listing using observations and sightings known by as_of."""
     parsed_cutoff = datetime.fromisoformat(as_of) if as_of else datetime.now(timezone.utc)
@@ -43,19 +48,22 @@ def listing_signals(connection: sqlite3.Connection, source_id: str, as_of: str |
     active_groups = defaultdict(list)
     for listing_id, versions in grouped.items():
         last = versions[-1]
-        if last[3].lower() == "active":
+        last_seen = sightings.get(listing_id, (versions[0][1], last[1]))[1]
+        fresh = not is_stale(last_seen, parsed_cutoff)
+        if last[3].lower() == "active" and fresh:
             active_groups[(last[5].strip().casefold(), last[6].strip().casefold(), last[7])].append(last[4])
     result = []
     for listing_id, versions in grouped.items():
         last = versions[-1]
         first_seen, last_seen = sightings.get(listing_id, (versions[0][1], last[1]))
+        stale = is_stale(last_seen, parsed_cutoff)
         first_price = versions[0][4]
         price = last[4]
         comparable_prices = active_groups.get(
             (last[5].strip().casefold(), last[6].strip().casefold(), last[7]), []
         )
         peers = comparable_prices.copy()
-        if last[3].lower() == "active":
+        if last[3].lower() == "active" and not stale:
             peers.remove(price)
         peer_median = int(median(peers)) if len(peers) >= 5 else None
         days_observed = max(0, (datetime.fromisoformat(last_seen) - datetime.fromisoformat(first_seen)).days)
@@ -64,6 +72,7 @@ def listing_signals(connection: sqlite3.Connection, source_id: str, as_of: str |
             "as_of": cutoff, "status": last[3], "asking_price_ngn": price,
             "area": last[5], "property_type": last[6], "beds": last[7],
             "first_seen_at": first_seen, "last_seen_at": last_seen,
+            "is_stale": stale,
             "days_observed": days_observed,
             "price_change_count": sum(a[4] != b[4] for a, b in zip(versions, versions[1:])),
             "price_change_pct": round((price / first_price - 1) * 100, 2) if first_price else None,

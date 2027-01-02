@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from property_signals.clients import authenticate_client, client_has_source
 from property_signals.clean.npc_market import supported_lagos_sale_url
 from property_signals.config import DEFAULT_DB
-from property_signals.features.listings import listing_signals
+from property_signals.features.listings import is_stale, listing_signals
 from property_signals.scoring.opportunity import score_listing
 from property_signals.features.history import listing_history
 from property_signals.ingest.partner_feed import require_rights
@@ -189,11 +189,24 @@ def listings(source_id: str, area: str | None = None,
         latest = {}
         for row in listing_history(connection, source_id):
             latest[row["source_record_id"]] = row
+        last_seen = {
+            row[0]: row[1] for row in connection.execute(
+                """SELECT source_record_id, MAX(observed_at) FROM listing_sightings
+                   WHERE source_id = ? GROUP BY source_record_id""", (source_id,)
+            )
+        }
         fields = ("source_record_id", "status", "asking_price_ngn", "area",
                   "property_type", "beds", "baths", "latitude", "longitude",
                   "listing_url", "observed_at")
-        items = [{key: row[key] for key in fields} for _, row in sorted(latest.items())
-                 if area is None or row["area"] == area]
+        now = datetime.now(timezone.utc)
+        items = []
+        for listing_id, row in sorted(latest.items()):
+            if area is not None and row["area"] != area:
+                continue
+            item = {key: row[key] for key in fields}
+            item["last_seen_at"] = last_seen.get(listing_id, row["observed_at"])
+            item["is_stale"] = is_stale(item["last_seen_at"], now)
+            items.append(item)
         return {"source_id": source_id, "items": items[offset:offset + limit]}
 
 

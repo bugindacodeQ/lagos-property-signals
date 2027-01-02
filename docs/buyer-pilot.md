@@ -12,7 +12,7 @@ Independent agencies and brokerages that repeatedly work residential sales in th
 
 ## Pilot package
 
-- `current.csv`: latest record per source listing, first/last observed time, price, attributes, location, source record ID, and raw capture hash.
+- `current.csv`: latest record per source listing, first/last observed time, seven-day `is_stale` flag measured at publication, price, attributes, location, source record ID, and raw capture hash.
 - `changes.csv`: observed asking-price and status changes, with previous and new values.
 - `signals.csv`: observed listing age, price-change count, and comparable asking-price median when at least five peers are available.
 - `manifest.json`: schema version, as-of time, file hashes, rights evidence reference, and quality counts.

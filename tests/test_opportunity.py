@@ -26,6 +26,15 @@ def test_opportunity_score_explains_asking_price_signal():
     assert "below peer asking median" in result["score_reasons"]
 
 
+def test_stale_active_listing_is_not_scored():
+    signal = {"status": "active", "is_stale": True, "comparable_count": 10,
+              "below_comparable_median_pct": 20.0, "price_change_count": 0,
+              "days_observed": 60}
+    result = score_listing(signal)
+    assert result["opportunity_score"] is None
+    assert result["score_confidence"] == "stale"
+
+
 def test_listing_as_of_requires_timezone():
     with connect(Path(":memory:")) as connection:
         with pytest.raises(ValueError, match="timezone"):

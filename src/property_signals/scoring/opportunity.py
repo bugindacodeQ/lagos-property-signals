@@ -6,6 +6,9 @@ def score_listing(signal: dict) -> dict:
     if signal["status"] != "active":
         return {**signal, "opportunity_score": None, "score_confidence": "unavailable",
                 "score_reasons": "Listing is not active"}
+    if signal.get("is_stale"):
+        return {**signal, "opportunity_score": None, "score_confidence": "stale",
+                "score_reasons": "Listing has not been observed in the last seven days"}
     peer_count = signal["comparable_count"]
     gap = signal["below_comparable_median_pct"]
     if peer_count < 5 or gap is None:
