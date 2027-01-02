@@ -47,7 +47,7 @@ def build(output: Path) -> str:
     current_names = {"areas.csv", "areas.parquet", "monthly.csv", "monthly.parquet",
                      "segments.csv", "segments.parquet", "segment_monthly.csv",
                      "segment_monthly.parquet", "catalog.json", "areas.json", "segments.json",
-                     "lagos-lgas.geojson"}
+                     }
     for path in data.iterdir():
         if path.is_file() and path.name in current_names:
             path.unlink()
