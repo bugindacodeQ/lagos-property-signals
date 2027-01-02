@@ -2,7 +2,7 @@
   "source_id": "npc_market",
   "name": "Nigeria Property Centre market statistics",
   "source_type": "published_market_data",
-  "refresh_hours": 24,
+  "refresh_hours": 1,
   "robots_required": true,
   "exact_paths": true,
   "seed_urls": [

@@ -80,3 +80,9 @@ Set `PARTNER_FEED_AUTHORIZATION` to the complete HTTP Authorization value in the
 - How will the partner deliver updates and stable IDs?
 
 The first signed partner feed closes the current listing-source gap. Until then, the pipeline can accept a feed but does not claim any third-party listing source is cleared.
+
+## Update latency
+
+If a supplier can send a complete CSV snapshot whenever it changes, run the separate intake app with `uvicorn property_signals.ingest_webhook:app --host 0.0.0.0 --port 8010` behind TLS and a gateway with request limits. Set `PROPERTY_SIGNALS_WEBHOOK_SECRET_<SOURCE_ID>` (uppercase source ID) to a unique secret for that supplier, `PROPERTY_SIGNALS_DB` to the persistent warehouse path, and optionally `PROPERTY_SIGNALS_S3_BUCKET`. The supplier sends `POST /v1/ingest/<source_id>/listing-snapshot` with `Content-Type: text/csv`, `X-Feed-Timestamp: <current ISO-8601 timestamp with timezone>`, and `X-Feed-Signature: sha256=<hex HMAC-SHA256 over timestamp bytes, one newline byte, then the exact CSV bytes>`. The timestamp must be within five minutes of the server clock. The endpoint verifies the signature, enforces the source grant, saves the raw capture, imports observations, and publishes a release. The customer API reads the same persistent warehouse and sees new records after the request succeeds. Keep the intake service separate from the customer API and restrict its network access.
+
+For suppliers without push support, schedule `scripts/run_listing_poll.ps1 -ConfigPath private/feed.json` every five minutes on an always-on host. Polling can only detect a change on the next successful check; it cannot guarantee collection at the exact moment the supplier updates. The feed agreement should specify the supplier's publish cadence and allowed request rate. The daily script remains useful for the product-readiness gate.
