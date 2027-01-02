@@ -1,0 +1,57 @@
+{
+  "as_of": "November 2026",
+  "attribution": "Nigeria Property Centre House Price Index",
+  "created_at": "2027-01-02T10:14:54.256586+00:00",
+  "files": {
+    "areas.csv": {
+      "rows": 41,
+      "sha256": "41614fed6af0323a55f61121ccecb76ec7abed6a224a711dbf65174a130bfd3a"
+    },
+    "areas.parquet": {
+      "rows": 41,
+      "sha256": "4eb6b6ddd290fe8fe4223af2aba80a3f7a586a4f378deb3a60a7816eab171159"
+    },
+    "monthly.csv": {
+      "rows": 3,
+      "sha256": "ba61ada62a6a615f9e9d883a2a9a4e83a996a7ef9bc24c9d382d0a246f2d09e8"
+    },
+    "monthly.parquet": {
+      "rows": 3,
+      "sha256": "d145ca635f5ce8db7a2dcfbefd90b233879273948eecd175b16ef330059de83d"
+    },
+    "segment_monthly.csv": {
+      "rows": 54,
+      "sha256": "cf5839ffff56360b7b1ea13ef4d9ab08d2172e0b74614662cb870529fc745fa1"
+    },
+    "segment_monthly.parquet": {
+      "rows": 54,
+      "sha256": "6a55e8eb695b1750d0c85fdb86a96b3b749ea791a5adcb715aa0e9f3bdb21f4c"
+    },
+    "segments.csv": {
+      "rows": 102,
+      "sha256": "ee9d58fc1f565fac81d1069d2fae4af91dd59042b989a9f642e4b07261e962b5"
+    },
+    "segments.parquet": {
+      "rows": 102,
+      "sha256": "2ea35b6d0c0e724ac6ddb5c3f3b18370db288b402b4498eecd893b77e393c4df"
+    }
+  },
+  "license": "CC BY 4.0 for published Market Data",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "metric_definition": "Median advertised asking price; not completed sale price",
+  "product": "lagos_market_areas",
+  "quality": {
+    "area_rows": 41,
+    "missing_listing_count": 0,
+    "missing_month_change": 5,
+    "monthly_rows": 3,
+    "segment_area_rows": 102,
+    "segment_monthly_rows": 54
+  },
+  "release_id": "de469e677c744bcab16d",
+  "schema_version": "1.0",
+  "source_capture_fetched_at": "2027-01-02T10:12:54.810607+00:00",
+  "source_capture_sha256": "935e11f2c2010c2283b18f0c4e1511f82a41058a41f408aa410704fe5edbf33a",
+  "source_id": "npc_market",
+  "source_url": "https://nigeriapropertycentre.com/market-trends/average-prices/for-sale/lagos"
+}
