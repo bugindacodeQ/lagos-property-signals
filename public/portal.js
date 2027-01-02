@@ -103,7 +103,7 @@ async function start() {
     $('period').textContent = catalog.as_of;
     $('release-id').textContent = catalog.release_id;
     $('release-id').title = catalog.release_id;
-    $('source-period').textContent = `Source period: ${catalog.as_of}`;
+    $('source-period').textContent = `Source period: ${catalog.as_of} · Checked: ${new Date(catalog.source_capture_fetched_at).toLocaleString('en-NG', {timeZone: 'Africa/Lagos'})} WAT`;
     $('provenance').textContent = `Source: ${catalog.attribution}`;
     $('source-link').href = catalog.source_url;
     $('license-link').href = catalog.license_url;
